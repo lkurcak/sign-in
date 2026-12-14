@@ -1,0 +1,12 @@
+name: PR
+
+on:
+  pull_request:
+    # Only these change the title or the commit a required check is on.
+    types: [opened, edited, synchronize, reopened]
+
+permissions: {}
+
+jobs:
+  pr-title:
+    uses: lkurcak/forge/.github/workflows/pr-title.yml@v1
