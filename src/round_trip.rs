@@ -62,7 +62,9 @@ impl Try {
             .filter(|(key, _)| *key == name)
             .filter_map(|(_, value)| URL_SAFE_NO_PAD.decode(value).ok())
             .filter_map(|json| serde_json::from_slice::<Self>(&json).ok())
-            .find(|tried| tried.state == state && local_path(&tried.then).is_some())
+            .find(|tried| {
+                tried.state == state && local_path(&tried.then).as_ref() == Some(&tried.then)
+            })
     }
 }
 
@@ -83,15 +85,28 @@ fn random() -> String {
     URL_SAFE_NO_PAD.encode(bytes)
 }
 
-/// `path` if it's a path on the app's own site, to go on to after signing in:
-/// it starts with one slash, not two or a backslash (which browsers read as a
-/// slash), so it leads to no other site, and it holds nothing but visible
-/// ASCII, so it fits in a `Location` header as it is. A query is fine.
-pub fn local_path(path: &str) -> Option<&str> {
+/// `path` ready to go on to after signing in, if it's a path on the app's own
+/// site: it starts with one slash, not two or a backslash (which browsers read
+/// as a slash), and holds no control characters (browsers drop tabs and line
+/// breaks from addresses, so `/\t/elsewhere` leads elsewhere). Spaces and
+/// anything not ASCII come back percent-encoded, so it fits in a `Location`
+/// header. A query is fine.
+pub fn local_path(path: &str) -> Option<String> {
     let rest = path.strip_prefix('/')?;
-    let elsewhere = rest.starts_with(['/', '\\']);
-    let plain = path.bytes().all(|b| b.is_ascii_graphic());
-    (!elsewhere && plain).then_some(path)
+    if rest.starts_with(['/', '\\']) || path.chars().any(char::is_control) {
+        return None;
+    }
+    let mut ready = String::with_capacity(path.len());
+    for c in path.chars() {
+        if c.is_ascii_graphic() {
+            ready.push(c);
+        } else {
+            for byte in c.encode_utf8(&mut [0; 4]).bytes() {
+                ready.push_str(&format!("%{byte:02X}"));
+            }
+        }
+    }
+    Some(ready)
 }
 
 #[cfg(test)]
@@ -196,8 +211,18 @@ mod tests {
 
     #[test]
     fn only_the_apps_own_paths() {
-        for own in ["/", "/games", "/a/b.c?x=1&y=%2F", "/t/answer#here"] {
-            assert_eq!(local_path(own), Some(own));
+        for own in ["/", "/games", "/a/b.c?x=1&y=%2F", "/t/answer#here", "/a\\b"] {
+            assert_eq!(local_path(own).as_deref(), Some(own));
+        }
+        // Spaces and letters past ASCII are encoded, as a browser would.
+        for (given, ready) in [
+            (
+                "/search?q=Pokémon Legends",
+                "/search?q=Pok%C3%A9mon%20Legends",
+            ),
+            ("/\u{a0}/x", "/%C2%A0/x"),
+        ] {
+            assert_eq!(local_path(given).as_deref(), Some(ready));
         }
         for other in [
             "",
@@ -205,9 +230,9 @@ mod tests {
             "//elsewhere.example",
             "/\\elsewhere.example",
             "https://elsewhere.example/",
-            "/a b",
+            "/\t/elsewhere.example",
             "/a\r\nSet-Cookie: x=1",
-            "/é",
+            "/\u{85}",
         ] {
             assert_eq!(local_path(other), None, "{other:?}");
         }

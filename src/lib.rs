@@ -233,11 +233,11 @@ impl SignIn {
     }
 
     /// Starts a try: the provider's address to send the browser to, and the
-    /// cookie that carries the try. `then` is where to go once signed in; a
-    /// path that isn't the app's own ([`local_path`]) becomes `/`.
+    /// cookie that carries the try. `then` is where to go once signed in, made
+    /// ready by [`local_path`]; a path that isn't the app's own becomes `/`.
     pub async fn start(&self, then: &str) -> Result<Start, Error> {
         let provider = self.provider().await?;
-        let tried = Try::new(local_path(then).unwrap_or("/"));
+        let tried = Try::new(&local_path(then).unwrap_or_else(|| "/".into()));
         let mut location = provider.authorization_endpoint.clone();
         location
             .query_pairs_mut()
