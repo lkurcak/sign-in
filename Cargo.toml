@@ -11,6 +11,8 @@ publish = false
 [features]
 # `Start` and `Finished` as axum responses.
 axum = ["dep:axum"]
+# `testing::TestProvider`, a provider for an app's tests.
+testing = ["axum", "axum/form", "axum/http1", "axum/json", "axum/tokio", "tokio/net", "tokio/rt"]
 
 [dependencies]
 axum = { version = "0.8", default-features = false, optional = true }

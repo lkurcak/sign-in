@@ -45,6 +45,15 @@ one): offer to sign in again. `Error::Refused` is the provider saying no,
 because they cancelled or aren't let in to the app. `Error::Provider` is for
 the log.
 
+## Testing an app
+
+With the `testing` feature (as a dev-dependency), `testing::TestProvider`
+runs a provider on this machine for a test: `SignIn::new(provider.settings(
+"http://localhost/auth/callback"))`, then `provider.answer(&start.location,
+&Person::named("ada"))` gives the query the provider would send Ada back
+with, for the app's callback page, with the try's cookie. `refusal` gives the
+answer when they cancel.
+
 ## What it checks
 
 - **The answer** is for a try this browser started: its `state` matches the
