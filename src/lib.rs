@@ -34,6 +34,8 @@
 
 mod claims;
 mod round_trip;
+#[cfg(feature = "testing")]
+pub mod testing;
 
 use std::sync::Arc;
 use std::time::Duration;

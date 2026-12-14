@@ -11,7 +11,10 @@ home server's (its `backlog/sso.md`), not here.
 - `src/round_trip.rs`: the try's cookie (state, nonce, PKCE's verifier, where
   to go after), and `local_path`.
 - `src/claims.rs`: the ID token's claims and their checks.
-- `tests/flow.rs`: whole sign-ins against a provider played by a test server.
+- `src/testing.rs` (feature `testing`): `TestProvider`, a provider for the
+  apps' tests that signs in whoever a test says.
+- `tests/flow.rs`: whole sign-ins against a provider played by a test server,
+  which can also answer wrongly; `tests/testing.rs`: `TestProvider`.
 
 Apps depend on it by git, so a change reaches them when their `Cargo.lock`
 moves (`cargo update -p sign-in`). Keep its API small: the apps keep their own
