@@ -57,7 +57,8 @@ the log.
   the token endpoint over TLS, which OpenID Connect Core (3.1.3.7, point 6)
   lets stand in for it. So the issuer has to be https, unless it's on this
   machine.
-- **Where to go after** is one of the app's own paths (`local_path`), or `/`.
+- **Where to go after** is one of the app's own paths, spaces and letters past
+  ASCII percent-encoded (`local_path`), or `/`.
 
 The provider's endpoints come from its discovery document, asked for at the
 first sign-in, not at start, so an app starts while the provider is down.
